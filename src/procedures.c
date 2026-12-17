@@ -1436,6 +1436,11 @@ void interactEntity (int entity_id, int interactor_id) {
   if (mob_index < 0 || mob_index >= MAX_MOBS) return;
   MobData *mob = &mob_data[mob_index];
 
+  int dx = mob->x - player->x;
+  int dy = mob->y - player->y;
+  int dz = mob->z - player->z;
+  if (dx * dx + dy * dy + dz * dz > 36) return;
+
   switch (mob->type) {
     case 106: // Sheep
       if (player->inventory_items[player->hotbar] != I_shears)
@@ -1477,6 +1482,24 @@ void hurtEntity (int entity_id, int attacker_id, uint8_t damage_type, uint8_t da
 
     PlayerData *player;
     if (getPlayerData(attacker_id, &player)) return;
+
+    // Reach check before allowing player attacks (6 blocks)
+    if (entity_id > 0) {
+      PlayerData *target;
+      if (getPlayerData(entity_id, &target)) return;
+      int dx = target->x - player->x;
+      int dy = target->y - player->y;
+      int dz = target->z - player->z;
+      if (dx * dx + dy * dy + dz * dz > 36) return;
+    } else {
+      int mob_index = -entity_id - 2;
+      if (mob_index < 0 || mob_index >= MAX_MOBS) return;
+      MobData *mob = &mob_data[mob_index];
+      int dx = mob->x - player->x;
+      int dy = mob->y - player->y;
+      int dz = mob->z - player->z;
+      if (dx * dx + dy * dy + dz * dz > 36) return;
+    }
 
     // Check if attack cooldown flag is set
     if (player->flags & 0x01) return;

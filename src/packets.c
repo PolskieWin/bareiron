@@ -27,18 +27,24 @@
 // S->C Status Response (server list ping)
 int sc_statusResponse (int client_fd) {
 
-  char header[] = "{"
-    "\"version\":{\"name\":\"1.21.8\",\"protocol\":772},"
-    "\"description\":{\"text\":\"";
+  char header[160];
+  int header_len = snprintf(
+    header, sizeof(header),
+    "{\"version\":{\"name\":\"1.21.8\",\"protocol\":772},"
+    "\"players\":{\"max\":%d,\"online\":%d},"
+    "\"description\":{\"text\":\"",
+    MAX_PLAYERS, client_count
+  );
+  if (header_len < 0) return 1;
   char footer[] = "\"}}";
 
-  uint16_t string_len = sizeof(header) + sizeof(footer) + motd_len - 2;
+  uint16_t string_len = (uint16_t)header_len + motd_len + (sizeof(footer) - 1);
 
   writeVarInt(client_fd, 1 + string_len + sizeVarInt(string_len));
   writeByte(client_fd, 0x00);
 
   writeVarInt(client_fd, string_len);
-  send_all(client_fd, header, sizeof(header) - 1);
+  send_all(client_fd, header, (size_t)header_len);
   send_all(client_fd, motd, motd_len);
   send_all(client_fd, footer, sizeof(footer) - 1);
 
@@ -703,7 +709,8 @@ int cs_clickContainer (int client_fd) {
   // assign cursor-carried item slot
   if (readByte(client_fd)) {
     player->flagval_16 = readVarInt(client_fd);
-    player->flagval_8 = readVarInt(client_fd);
+    uint32_t cursor_count = readVarInt(client_fd);
+    player->flagval_8 = (cursor_count > 64) ? 64 : (uint8_t)cursor_count;
     // ignore components
     readLengthPrefixedData(client_fd);
     readLengthPrefixedData(client_fd);
