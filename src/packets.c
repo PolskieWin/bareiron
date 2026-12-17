@@ -76,6 +76,12 @@ int cs_loginStart (int client_fd, uint8_t *uuid, char *name) {
   if (recv_count == -1) return 1;
   strncpy(name, (char *)recv_buffer, 16 - 1);
   name[16 - 1] = '\0';
+  if (name[0] == '\0') return 1;
+  for (int i = 0; name[i] != '\0'; i++) {
+    char c = name[i];
+    if (!((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
+          (c >= '0' && c <= '9') || c == '_')) return 1;
+  }
   printf("  Player name: %s\n", name);
   recv_count = recv_all(client_fd, recv_buffer, 16, false);
   if (recv_count == -1) return 1;
@@ -683,7 +689,7 @@ int cs_clickContainer (int client_fd) {
     readLengthPrefixedData(client_fd);
     readLengthPrefixedData(client_fd);
 
-    if (slot != 255 && count > 0 && count <= 64 && apply_changes) {
+    if (slot != 255 && item <= 1415 && count > 0 && count <= 64 && apply_changes) {
       *p_item = item;
       *p_count = count;
       #ifdef ALLOW_CHESTS
@@ -708,9 +714,15 @@ int cs_clickContainer (int client_fd) {
 
   // assign cursor-carried item slot
   if (readByte(client_fd)) {
-    player->flagval_16 = readVarInt(client_fd);
+    uint32_t cursor_item = readVarInt(client_fd);
     uint32_t cursor_count = readVarInt(client_fd);
-    player->flagval_8 = (cursor_count > 64) ? 64 : (uint8_t)cursor_count;
+    if (cursor_item <= 1415) {
+      player->flagval_16 = (uint16_t)cursor_item;
+      player->flagval_8 = (cursor_count > 64) ? 64 : (uint8_t)cursor_count;
+    } else {
+      player->flagval_16 = 0;
+      player->flagval_8 = 0;
+    }
     // ignore components
     readLengthPrefixedData(client_fd);
     readLengthPrefixedData(client_fd);
@@ -1148,6 +1160,7 @@ int cs_chat (int client_fd) {
   if (getPlayerData(client_fd, &player)) return 1;
 
   size_t message_len = strlen((char *)recv_buffer);
+  if (message_len == 0) goto cleanup;
   uint8_t name_len = strlen(player->name);
 
   if (recv_buffer[0] != '!') { // Standard chat message
@@ -1172,6 +1185,18 @@ int cs_chat (int client_fd) {
   }
 
   // Handle chat commands
+
+  if (!strcmp((char *)recv_buffer, "!ping")) {
+    sc_systemChat(client_fd, "§aPong!", 7);
+    goto cleanup;
+  }
+
+  if (!strcmp((char *)recv_buffer, "!list")) {
+    char msg[64];
+    int n = snprintf(msg, sizeof(msg), "§eOnline: %d / %d", client_count, MAX_PLAYERS);
+    if (n > 0) sc_systemChat(client_fd, msg, (size_t)n);
+    goto cleanup;
+  }
 
   if (!strncmp((char *)recv_buffer, "!msg", 4)) {
 
