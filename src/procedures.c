@@ -1513,6 +1513,11 @@ void hurtEntity (int entity_id, int attacker_id, uint8_t damage_type, uint8_t da
     else if (held_item == I_diamond_sword) damage *= 7;
     else if (held_item == I_netherite_sword) damage *= 8;
 
+    // Critical hit (1.5x damage) when attacking while falling
+    if (player->y < player->grounded_y) {
+      damage = (damage * 3) / 2;
+    }
+
     // Enable attack cooldown
     player->flags |= 0x01;
     player->flagval_8 = 0;
