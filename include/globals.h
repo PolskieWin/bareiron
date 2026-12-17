@@ -212,6 +212,10 @@ typedef struct {
   int8_t yaw;
   int8_t pitch;
   uint8_t grounded_y;
+  int16_t spawn_x;
+  uint8_t spawn_y;
+  int16_t spawn_z;
+  uint8_t has_bed;
   uint8_t health;
   uint8_t hunger;
   uint16_t saturation;

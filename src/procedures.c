@@ -325,9 +325,18 @@ void spawnPlayer (PlayerData *player) {
   float spawn_yaw = 0.0f, spawn_pitch = 0.0f;
 
   if (player->flags & 0x02) { // Is this a new player?
-    // Determine spawning Y coordinate based on terrain height
-    spawn_y = getHeightAt(8, 8) + 1;
-    player->y = spawn_y;
+    if (player->has_bed) {
+      spawn_x = (float)player->spawn_x + 0.5f;
+      spawn_y = (float)player->spawn_y;
+      spawn_z = (float)player->spawn_z + 0.5f;
+      player->x = player->spawn_x;
+      player->y = player->spawn_y;
+      player->z = player->spawn_z;
+    } else {
+      // Determine spawning Y coordinate based on terrain height
+      spawn_y = getHeightAt(8, 8) + 1;
+      player->y = spawn_y;
+    }
     player->flags &= ~0x02;
   } else { // Not a new player
     // Calculate spawn position from player data
@@ -1534,6 +1543,18 @@ void hurtEntity (int entity_id, int attacker_id, uint8_t damage_type, uint8_t da
 
     // Don't continue if the player is already dead
     if (player->health == 0) return;
+
+    // Basic PvP knockback from attacker direction
+    if (attacker_id > 0) {
+      PlayerData *attacker;
+      if (!getPlayerData(attacker_id, &attacker)) {
+        int dx = player->x - attacker->x;
+        int dz = player->z - attacker->z;
+        int16_t vx = (dx > 0) ? 2800 : (dx < 0 ? -2800 : 0);
+        int16_t vz = (dz > 0) ? 2800 : (dz < 0 ? -2800 : 0);
+        sc_setEntityVelocity(player->client_fd, entity_id, vx, 2600, vz);
+      }
+    }
 
     // Calculate damage reduction from player's armor
     uint8_t defense = getPlayerDefensePoints(player);

@@ -23,7 +23,7 @@ case "$unameOut" in
 esac
 
 # Default compiler
-compiler="gcc"
+compiler="gcc -O2 -flto"
 
 # Handle arguments for windows 9x build
 for arg in "$@"; do

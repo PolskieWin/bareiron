@@ -1395,3 +1395,14 @@ int sc_registries (int client_fd) {
   return 0;
 
 }
+
+// S->C Set Entity Velocity (0x5E in 1.21.8)
+int sc_setEntityVelocity (int client_fd, int entity_id, int16_t vx, int16_t vy, int16_t vz) {
+  writeVarInt(client_fd, 1 + sizeVarInt(entity_id) + 6);
+  writeByte(client_fd, 0x5E);
+  writeVarInt(client_fd, entity_id);
+  writeUint16(client_fd, (uint16_t)vx);
+  writeUint16(client_fd, (uint16_t)vy);
+  writeUint16(client_fd, (uint16_t)vz);
+  return 0;
+}
