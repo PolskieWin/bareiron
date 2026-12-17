@@ -485,6 +485,13 @@ int sc_acknowledgeBlockChange (int client_fd, int sequence) {
 }
 
 // C->S Player Action
+static int isWithinReach (PlayerData *player, int x, int y, int z) {
+  int dx = x - player->x;
+  int dy = y - (player->y + 1);
+  int dz = z - player->z;
+  return (dx * dx + dy * dy + dz * dz) <= 49;
+}
+
 int cs_playerAction (int client_fd) {
 
   uint8_t action = readByte(client_fd);
@@ -502,6 +509,9 @@ int cs_playerAction (int client_fd) {
   PlayerData *player;
   if (getPlayerData(client_fd, &player)) return 1;
 
+  if ((action == 0 || action == 2) && !isWithinReach(player, x, y, z)) {
+    return 0;
+  }
   handlePlayerAction(player, action, x, y, z);
 
   return 0;
@@ -568,6 +578,9 @@ int cs_useItemOn (int client_fd) {
   PlayerData *player;
   if (getPlayerData(client_fd, &player)) return 1;
 
+  if (!isWithinReach(player, x, y, z)) {
+    return 0;
+  }
   handlePlayerUseItem(player, x, y, z, face);
 
   return 0;
@@ -664,7 +677,7 @@ int cs_clickContainer (int client_fd) {
     readLengthPrefixedData(client_fd);
     readLengthPrefixedData(client_fd);
 
-    if (count > 0 && apply_changes) {
+    if (slot != 255 && count > 0 && count <= 64 && apply_changes) {
       *p_item = item;
       *p_count = count;
       #ifdef ALLOW_CHESTS
